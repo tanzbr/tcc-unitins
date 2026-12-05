@@ -1,0 +1,1 @@
+{"agentId":"002","description":"Multiple web server 400 error codes from same source ip.","level":10,"ruleId":"31151","structured":{"location":"/var/log/nginx/access.log","protocol":"GET","srcip":"192.0.2.150"}}

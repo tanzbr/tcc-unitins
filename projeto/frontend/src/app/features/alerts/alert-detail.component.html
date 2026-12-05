@@ -1,0 +1,237 @@
+<a class="back-link" routerLink="/alertas"><mat-icon>arrow_back</mat-icon>Voltar para alertas</a>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando alerta" />
+}
+@if (loadError()) {
+  <div class="state-message" role="alert">
+    <mat-icon>cloud_off</mat-icon><span>{{ loadError() }}</span
+    ><button mat-button type="button" (click)="reload()">Tentar novamente</button>
+  </div>
+} @else if (detail(); as item) {
+  <div class="detail-grid">
+    <div class="detail-main">
+      <section class="surface-panel incident-overview" aria-labelledby="incident-title">
+        <header class="incident-heading">
+          <div>
+            <h2 id="incident-title">O que aconteceu</h2>
+            <div class="title-line">
+              <h1 class="page-title">{{ item.description }}</h1>
+            </div>
+            <p class="page-description">
+              {{ item.origin === 'CORPUS' ? 'Corpus' : 'Wazuh' }}
+              @if (item.scenarioId) {
+                · {{ item.scenarioId }}
+              }
+              · {{ item.externalId }} · Regra {{ item.ruleId }}
+            </p>
+          </div>
+          <span
+            [class]="'severity alert-level alert-level-' + alertLevelTone(item.level)"
+            [attr.aria-label]="alertLevelLabel(item.level)"
+            >Nível <strong>{{ item.level }}</strong></span
+          >
+        </header>
+
+        <dl class="incident-facts">
+          <div>
+            <dt><mat-icon>schedule</mat-icon>Ocorrido em</dt>
+            <dd>
+              <time [attr.datetime]="item.occurredAt">{{ item.occurredAt | date: 'medium' }}</time>
+            </dd>
+          </div>
+          <div>
+            <dt><mat-icon>dns</mat-icon>Agente</dt>
+            <dd>{{ item.agentId || 'Não informado' }}</dd>
+          </div>
+        </dl>
+
+        <mat-expansion-panel class="json-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>Dados do alerta (conteúdo externo, não confiável)</mat-panel-title>
+          </mat-expansion-panel-header>
+          <pre>{{ item.payload | json }}</pre>
+        </mat-expansion-panel>
+      </section>
+
+      @if (item.recommendations.length > 1) {
+        <mat-button-toggle-group
+          class="run-selector"
+          aria-label="Rodada da recomendação"
+          [value]="recommendation()?.runLabel"
+          (change)="selectRun($event.value)"
+        >
+          @for (run of item.recommendations; track run.id) {
+            <mat-button-toggle [value]="run.runLabel">{{ run.runLabel }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      }
+
+      @if (recommendation(); as rec) {
+        <section class="surface-panel section-panel recommendation-panel">
+          <header>
+            <mat-icon>auto_awesome</mat-icon>
+            <h2>Recomendação · {{ rec.runLabel }}</h2>
+            <span [class]="'status-chip status-' + rec.state.toLowerCase()">{{ rec.state }}</span>
+          </header>
+          <div class="recommendation-content">
+            @if (rec.state === 'ERRO_GERACAO') {
+              <p class="form-error" role="alert">
+                A geração falhou com o código {{ rec.errorCode || 'desconhecido' }}. Não há retry
+                automático.
+              </p>
+            } @else if (rec.state === 'GERANDO') {
+              <p class="row-meta">A recomendação ainda está sendo gerada.</p>
+            } @else {
+              <p class="recommendation-summary">
+                {{ rec.summary || 'Recomendação sem resumo.' }}
+              </p>
+              <p>{{ rec.rationale || 'Nenhuma justificativa foi informada.' }}</p>
+              @if (rec.classification) {
+                <span class="status-chip">{{ rec.classification }}</span>
+              }
+              @if (rec.actionSlug) {
+                <div class="proposed-action-group">
+                  <div class="proposed-action">
+                    <mat-icon>bolt</mat-icon>
+                    <div class="proposed-action-label">
+                      <small>Ação proposta</small><strong>{{ rec.actionSlug }}</strong>
+                    </div>
+                  </div>
+                  <mat-expansion-panel class="json-panel proposed-action-parameters">
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>Parâmetros da ação proposta</mat-panel-title>
+                    </mat-expansion-panel-header>
+                    <pre>{{ rec.parameters || {} | json }}</pre>
+                  </mat-expansion-panel>
+                </div>
+              }
+            }
+            <p class="row-meta">
+              Semente {{ rec.seed }} · {{ rec.llmModel || 'modelo não registrado' }} ·
+              {{ rec.promptVersion || 'prompt não registrado' }}
+            </p>
+            <mat-expansion-panel class="json-panel">
+              <mat-expansion-panel-header>
+                <mat-panel-title>Resposta bruta do modelo</mat-panel-title>
+              </mat-expansion-panel-header>
+              <pre>{{ rec.rawResponse || 'Sem resposta registrada.' }}</pre>
+            </mat-expansion-panel>
+          </div>
+        </section>
+
+        @if (rec.runLabel !== liveRun) {
+          <p class="readonly-notice">
+            <mat-icon>fact_check</mat-icon>Recomendação da campanha: é julgada na área de avaliação,
+            não decidida aqui.
+          </p>
+        } @else if (canDecide()) {
+          <section class="surface-panel section-panel decision-required-panel">
+            <header>
+              <mat-icon>rule</mat-icon>
+              <div>
+                <h2>Decisão necessária</h2>
+                <p>
+                  A decisão registra a sua avaliação. Nenhuma chamada é enviada ao Wazuh: a aprovação
+                  apenas gera a prévia da chamada que seria feita.
+                </p>
+              </div>
+            </header>
+            <div class="decision-options">
+              <div class="approval-option">
+                <div>
+                  <strong>Aprovar recomendação</strong>
+                  <p>A confirmação exibirá novamente a ação e os parâmetros recebidos.</p>
+                </div>
+                <button mat-flat-button type="button" [disabled]="submitting()" (click)="approve()">
+                  <mat-icon>check</mat-icon>Aprovar
+                </button>
+              </div>
+              <div class="rejection-option">
+                <mat-form-field appearance="outline" class="justification" subscriptSizing="dynamic">
+                  <mat-label>Justificativa da rejeição</mat-label>
+                  <textarea matInput rows="3" [formControl]="rejectionJustification"></textarea>
+                </mat-form-field>
+                <button mat-stroked-button type="button" [disabled]="!canReject()" (click)="reject()">
+                  <mat-icon>close</mat-icon>Rejeitar
+                </button>
+              </div>
+            </div>
+            @if (decisionError()) {
+              <p class="form-error" role="alert">{{ decisionError() }}</p>
+            }
+          </section>
+        }
+
+        @if (rec.decision; as decision) {
+          <section class="surface-panel section-panel supporting-evidence">
+            <header>
+              <mat-icon>how_to_reg</mat-icon>
+              <h2>Decisão registrada</h2>
+              <span [class]="'status-chip status-' + decision.resultado.toLowerCase()">{{
+                decision.resultado
+              }}</span>
+            </header>
+            <p>{{ decision.justificativa || 'Decisão registrada sem justificativa adicional.' }}</p>
+            <p class="row-meta">
+              Registrada por {{ decision.operador }} em
+              <time [attr.datetime]="decision.criadaEm">{{ decision.criadaEm | date: 'medium' }}</time>
+            </p>
+            @if (decision.previaSimulada; as preview) {
+              <div class="simulated-call" data-testid="previa-simulada">
+                <h3><mat-icon>visibility_off</mat-icon>Prévia da chamada — não executada</h3>
+                <p class="row-meta">
+                  Esta é a chamada que a estratégia do catálogo enviaria. Nada foi enviado ao Wazuh.
+                </p>
+                <pre>{{ preview | json }}</pre>
+              </div>
+            }
+          </section>
+        }
+      } @else {
+        <p class="row-meta">Nenhuma recomendação foi gerada para este alerta.</p>
+      }
+    </div>
+
+    <aside class="context-side">
+      <app-vector-context-panel [cases]="recommendation()?.retrievedContext?.cases ?? []" />
+    </aside>
+  </div>
+
+  @if (approvalConfirmationOpen() && recommendation(); as rec) {
+    <div class="decision-dialog-backdrop">
+      <section
+        class="decision-dialog surface-panel"
+        id="approval-confirmation-dialog"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        role="dialog"
+        tabindex="-1"
+        aria-modal="true"
+        aria-labelledby="approval-confirmation-title"
+        (keydown)="onApprovalDialogKeydown($event)"
+      >
+        <h2 id="approval-confirmation-title">Confirmação da aprovação</h2>
+        <p>
+          A aprovação registra a decisão e gera a prévia simulada da chamada. Nenhuma ação é
+          executada.
+        </p>
+        <dl class="metadata-grid">
+          <div>
+            <dt>Ação</dt>
+            <dd>{{ rec.actionSlug }}</dd>
+          </div>
+        </dl>
+        <pre>{{ rec.parameters || {} | json }}</pre>
+        <div>
+          <button mat-button type="button" [disabled]="submitting()" (click)="cancelApproval()">
+            Cancelar
+          </button>
+          <button mat-flat-button type="button" [disabled]="submitting()" (click)="confirmApproval()">
+            Confirmar aprovação
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+}

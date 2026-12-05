@@ -1,0 +1,1 @@
+{"model":"nomic-embed-text:v1.5","input":"search_query: {\"agentId\":\"001\",\"description\":\"sshd: Attempt to login using a non-existent user\",\"level\":5,\"ruleId\":\"5710\",\"structured\":{\"location\":\"/var/log/auth.log\",\"srcip\":\"198.51.100.77\",\"srcport\":\"50122\",\"srcuser\":\"admin\"}}"}

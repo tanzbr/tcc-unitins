@@ -1,0 +1,1 @@
+{"model":"nomic-embed-text:v1.5","input":"search_query: {\"agentId\":\"003\",\"description\":\"Multiple Windows logon failures for account tcc-action-test.\",\"level\":12,\"ruleId\":\"60204\",\"structured\":{\"location\":\"EventChannel\",\"srcip\":\"198.51.100.200\",\"srcuser\":\"tcc-action-test\"}}"}

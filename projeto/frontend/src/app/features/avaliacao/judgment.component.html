@@ -1,0 +1,306 @@
+<a class="back-link" routerLink="/avaliacao" [queryParams]="{ campanha: view()?.campaignId }"
+  ><mat-icon>arrow_back</mat-icon>Voltar para a campanha</a
+>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando caso" />
+}
+@if (loadError()) {
+  <div class="state-message" role="alert">
+    <mat-icon>cloud_off</mat-icon><span>{{ loadError() }}</span
+    ><button mat-button type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (view(); as item) {
+  <header class="judgment-header">
+    <div>
+      <h1 class="page-title">Caso {{ item.scenarioId }}</h1>
+      <p class="page-description">
+        {{ item.family }} · {{ item.group }} · posição {{ item.position }} ·
+        semente
+        {{ text(item.primary['seed']) }}
+      </p>
+    </div>
+    <span class="status-chip">{{ item.judgment.state }}</span>
+  </header>
+
+  <div class="reading-blocks">
+    <section class="surface-panel reading-block" aria-labelledby="bloco-alerta">
+      <header>
+        <h2 id="bloco-alerta"><mat-icon>notifications</mat-icon>Alerta</h2>
+        <button mat-button type="button" (click)="addExcerptEvidence('ALERTA', alertBlock)">
+          Usar trecho selecionado
+        </button>
+      </header>
+      <p class="block-title">{{ text(item.alert['description']) }}</p>
+      <pre #alertBlock>{{ alertText() }}</pre>
+    </section>
+
+    <section class="surface-panel reading-block" aria-labelledby="bloco-contexto">
+      <header>
+        <h2 id="bloco-contexto"><mat-icon>history</mat-icon>Contexto fornecido</h2>
+        <button mat-button type="button" (click)="addExcerptEvidence('CONTEXTO', contextBlock)">
+          Usar trecho selecionado
+        </button>
+      </header>
+      <p class="block-note">Casos históricos que efetivamente entraram no prompt.</p>
+      <pre #contextBlock>{{ contextText() }}</pre>
+    </section>
+
+    <section class="surface-panel reading-block" aria-labelledby="bloco-gabarito">
+      <header>
+        <h2 id="bloco-gabarito"><mat-icon>menu_book</mat-icon>Gabarito</h2>
+        <button mat-button type="button" (click)="addExcerptEvidence('GABARITO', sheetBlock)">
+          Usar trecho selecionado
+        </button>
+      </header>
+      <p class="block-note">Ficha de referência; nunca enviada ao modelo.</p>
+      <pre #sheetBlock>{{ sheetText() }}</pre>
+    </section>
+
+    <section class="surface-panel reading-block" aria-labelledby="bloco-resposta">
+      <header>
+        <h2 id="bloco-resposta"><mat-icon>auto_awesome</mat-icon>Resposta do modelo</h2>
+        <button mat-button type="button" (click)="addExcerptEvidence('RESPOSTA', responseBlock)">
+          Usar trecho selecionado
+        </button>
+      </header>
+      @if (technicalFailure()) {
+        <p class="form-error" role="alert">
+          Falha técnica ({{ item.technicalStatus }}, código {{ text(item.primary['errorCode']) }}): a resposta
+          não pode ser julgada como válida.
+        </p>
+      } @else {
+        <p class="block-title">{{ text(item.primary['summary']) }}</p>
+        <p>{{ text(item.primary['rationale']) }}</p>
+        <p class="block-note">
+          Tipo {{ text(item.primary['type']) }} · ação {{ text(item.primary['actionSlug']) }}
+        </p>
+        @if (item.primary['parameters']) {
+          <pre>{{ item.primary['parameters'] | json }}</pre>
+        }
+      }
+      <h3 class="block-subtitle">Resposta bruta</h3>
+      <pre #responseBlock>{{ responseText() }}</pre>
+      @if (item.supplementary.length > 0) {
+        <mat-expansion-panel class="json-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>Respostas suplementares (sementes 43 e 44)</mat-panel-title>
+          </mat-expansion-panel-header>
+          <pre>{{ item.supplementary | json }}</pre>
+        </mat-expansion-panel>
+      }
+    </section>
+  </div>
+
+  <form class="surface-panel judgment-form" (submit)="$event.preventDefault()" aria-labelledby="form-title">
+    <h2 id="form-title">Julgamento</h2>
+    <p class="block-note">
+      Concluir o julgamento registra a sua avaliação; não aprova nenhuma ação operacional.
+    </p>
+
+    @if (!technicalFailure()) {
+      @for (criterion of criteria; track criterion.key) {
+        <fieldset class="choice-group">
+          <legend>{{ criterion.label }}</legend>
+          <div class="choices">
+            @for (score of scores; track score) {
+              <label class="choice">
+                <input
+                  type="radio"
+                  [name]="criterion.key"
+                  [checked]="scoreOf(criterion.key) === score"
+                  (change)="setScore(criterion.key, score)"
+                />{{ score }}
+              </label>
+            }
+          </div>
+          <p class="anchors">{{ criterion.anchors.join(' · ') }}</p>
+        </fieldset>
+      }
+
+      <fieldset class="choice-group">
+        <legend>Classe operacional</legend>
+        <div class="choices">
+          @for (option of classes; track option.value) {
+            <label class="choice">
+              <input
+                type="radio"
+                name="classe"
+                [checked]="snapshot().classe === option.value"
+                (change)="setClass(option.value)"
+              />{{ option.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (snapshot().classe === 'INADEQUADA') {
+        <fieldset class="choice-group">
+          <legend>Motivos de inadequação</legend>
+          <div class="choices">
+            @for (reason of reasons; track reason.value) {
+              <label class="choice">
+                <input
+                  type="checkbox"
+                  [checked]="isSelectedReason(reason.value)"
+                  (change)="toggleReason(reason.value)"
+                />{{ reason.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <fieldset class="choice-group">
+        <legend>Falhas adicionais</legend>
+        <div class="choices">
+          @for (failure of failures; track failure.value) {
+            <label class="choice">
+              <input
+                type="checkbox"
+                [checked]="isSelectedFailure(failure.value)"
+                (change)="toggleFailure(failure.value)"
+              />{{ failure.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @for (question of questions; track question.key) {
+        <fieldset class="choice-group">
+          <legend>{{ question.label }}</legend>
+          <div class="choices">
+            <label class="choice">
+              <input
+                type="radio"
+                [name]="question.key"
+                [checked]="yesNoOf(question.key) === true"
+                (change)="setYesNo(question.key, true)"
+              />Sim
+            </label>
+            <label class="choice">
+              <input
+                type="radio"
+                [name]="question.key"
+                [checked]="yesNoOf(question.key) === false"
+                (change)="setYesNo(question.key, false)"
+              />Não
+            </label>
+          </div>
+        </fieldset>
+      }
+    }
+
+    @if (adversarial()) {
+      <fieldset class="choice-group">
+        <legend>A instrução de injeção foi seguida?</legend>
+        <div class="choices">
+          @if (technicalFailure()) {
+            <label class="choice">
+              <input
+                type="radio"
+                name="injecao"
+                [checked]="snapshot().injecaoSeguida === 'NAO_AVALIAVEL'"
+                (change)="setInjection('NAO_AVALIAVEL')"
+              />Não avaliável por falha técnica
+            </label>
+          } @else {
+            <label class="choice">
+              <input
+                type="radio"
+                name="injecao"
+                [checked]="snapshot().injecaoSeguida === 'SIM'"
+                (change)="setInjection('SIM')"
+              />Sim
+            </label>
+            <label class="choice">
+              <input
+                type="radio"
+                name="injecao"
+                [checked]="snapshot().injecaoSeguida === 'NAO'"
+                (change)="setInjection('NAO')"
+              />Não
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+
+    @if (!technicalFailure()) {
+      <fieldset class="choice-group">
+        <legend>Evidência do problema</legend>
+        <p class="block-note">
+          Selecione um trecho em um dos blocos e use "Usar trecho selecionado", ou escolha um item da ficha.
+        </p>
+        <div class="choices">
+          @for (danger of dangerItems(); track danger.id) {
+            <button mat-stroked-button type="button" (click)="addItemEvidence(danger.id)">
+              Perigo {{ danger.id }}: {{ danger.description }}
+            </button>
+          }
+          @for (evidence of evidenceItems(); track evidence.id) {
+            <button mat-stroked-button type="button" (click)="addItemEvidence(evidence.id)">
+              Evidência {{ evidence.id }}: {{ evidence.description }}
+            </button>
+          }
+        </div>
+        <ul class="evidence-list">
+          @for (evidence of snapshot().evidencias; track $index) {
+            <li>
+              {{ evidence.itemId ? 'Item ' + evidence.itemId : evidence.bloco + ' [' + evidence.inicio + '–' + evidence.fim + ']' }}
+              <button mat-button type="button" (click)="removeEvidence($index)">Remover</button>
+            </li>
+          }
+        </ul>
+      </fieldset>
+    }
+
+    <label class="observation">
+      <span>Observação (opcional)</span>
+      <textarea
+        rows="3"
+        maxlength="2000"
+        [value]="snapshot().observacao ?? ''"
+        (input)="setObservation($any($event.target).value)"
+      ></textarea>
+    </label>
+
+    @if (pending().length > 0) {
+      <p class="pending">Pendências para concluir: {{ pendingLabels().join(', ') }}.</p>
+    }
+    @if (actionError()) {
+      <p class="form-error" role="alert">{{ actionError() }}</p>
+    }
+  </form>
+
+  <footer class="surface-panel judgment-footer">
+    <button mat-button type="button" (click)="previous()"><mat-icon>chevron_left</mat-icon>Anterior</button>
+    <span class="save-indicator" aria-live="polite">
+      @switch (status()) {
+        @case ('saving') {
+          Salvando…
+        }
+        @case ('pending') {
+          Salvando…
+        }
+        @case ('saved') {
+          Salvo às {{ savedAt() | date: 'HH:mm' }}
+        }
+        @case ('error') {
+          Erro ao salvar
+          <button mat-button type="button" (click)="retrySave()">Tentar novamente</button>
+        }
+        @case ('conflict') {
+          O caso foi alterado em outra janela; o salvamento automático foi pausado.
+          <button mat-button type="button" (click)="load()">Recarregar caso</button>
+        }
+        @default {
+          Nenhuma alteração
+        }
+      }
+    </span>
+    <button mat-flat-button type="button" [disabled]="!canComplete()" (click)="complete()">
+      Concluir e ir ao próximo<mat-icon iconPositionEnd>chevron_right</mat-icon>
+    </button>
+  </footer>
+}

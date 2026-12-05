@@ -1,0 +1,144 @@
+:host {
+  display: block;
+  min-height: 100%;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px;
+  padding: 0 1.25rem;
+  gap: 2rem;
+  background: var(--app-surface);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 10rem;
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: white;
+  background: var(--app-primary);
+  border-radius: 10px;
+}
+.brand-mark mat-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 1.25rem;
+}
+.header-spacer {
+  flex: 1;
+}
+.local-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--app-primary-container);
+  color: var(--app-primary);
+  font-size: 0.78rem;
+}
+.local-badge mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.app-frame {
+  min-height: calc(100vh - 64px);
+  background: var(--app-surface);
+}
+.app-nav {
+  width: 216px;
+  padding: 1.25rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--app-surface);
+}
+.app-nav nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.app-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 42px;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  color: var(--app-muted);
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+.app-nav a:hover {
+  background: var(--app-surface-subtle);
+  color: var(--app-text);
+}
+.app-nav a.active {
+  color: var(--app-primary);
+  background: var(--app-primary-container);
+  font-weight: 600;
+}
+.workspace-pane {
+  min-height: calc(100vh - 64px);
+  border-top-left-radius: 16px;
+  background: var(--app-background);
+}
+.workspace-content {
+  width: 100%;
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .brand {
+    min-width: auto;
+  }
+  .brand-name {
+    display: none;
+  }
+  .app-nav {
+    width: 72px;
+    padding-inline: 0.55rem;
+  }
+  .app-nav a {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .app-nav a span {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-header {
+    padding-inline: 0.5rem;
+    gap: 0.35rem;
+  }
+  .brand {
+    min-width: auto;
+  }
+  .brand-name,
+  .brand-mark {
+    display: none;
+  }
+  .local-badge {
+    font-size: 0.72rem;
+  }
+  .workspace-pane {
+    border-top-left-radius: 0;
+  }
+  .workspace-content {
+    padding: 1.1rem;
+  }
+}

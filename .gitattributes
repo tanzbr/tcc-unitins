@@ -1,0 +1,6 @@
+projeto/calibration/outputs/polling-results.csv -text
+projeto/calibration/outputs/vector-results.csv -text
+projeto/calibration/outputs/prompt-results.jsonl -text
+projeto/backend/src/main/resources/prompts/recommendation-v5.txt -text
+projeto/backend/src/main/resources/prompts/recommendation-v6.txt -text
+projeto/backend/src/test/resources/golden/** -text

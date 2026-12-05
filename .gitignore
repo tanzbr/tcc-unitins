@@ -1,0 +1,57 @@
+# Credenciais e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+credentials*
+secrets*
+**/private/
+
+# Dependências, builds e arquivos de IDE
+**/node_modules/
+**/target/
+**/dist/
+**/.angular/
+**/coverage/
+.idea/
+.vscode/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Memória de trabalho e dados locais
+.agents/
+.codex/
+.docs/
+.superpowers/
+.worktree/
+tmp/
+output/
+projeto/calibration/
+projeto/evidencias/
+projeto/evaluation/corpus/
+projeto/evaluation/julgamentos/
+projeto/evaluation/revisao/
+projeto/evaluation/analise/exportacao/
+projeto/evaluation/historico/historico-v1.json
+*.sql.gz
+*.dump
+*.backup
+*.pcap
+*.pcapng
+*.vdi
+*.ova
+*.vmdk
+*.vmx
+*.vmem
+
+# Texto acadêmico mantido separadamente
+/artigo/

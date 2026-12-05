@@ -1,0 +1,106 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Alertas</h1>
+    <p class="page-description">
+      Alertas recebidos do Wazuh e do corpus da campanha, com as recomendações geradas por rodada.
+    </p>
+  </div>
+</header>
+
+<section class="alerts-section" aria-labelledby="alerts-title">
+  <div class="collection-heading">
+    <div>
+      <h2 class="section-title" id="alerts-title">Todos os alertas</h2>
+      <p>
+        Filtre pelo estado da recomendação em alguma rodada ou pela origem e abra um alerta para ver as
+        recomendações.
+      </p>
+    </div>
+    @if (result(); as page) {
+      <span>{{ page.total }} ocorrência{{ page.total === 1 ? '' : 's' }}</span>
+    }
+  </div>
+
+  <div class="surface-panel" aria-label="Lista de alertas">
+    <form class="filter-bar" [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <div class="primary-filter-row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Estado da recomendação</mat-label>
+          <mat-select formControlName="estado">
+            <mat-option value="">Todos</mat-option>
+            <mat-option value="GERANDO">Gerando</mat-option>
+            <mat-option value="AGUARDANDO">Aguardando</mat-option>
+            <mat-option value="INFORMATIVO">Informativo</mat-option>
+            <mat-option value="ERRO_GERACAO">Erro de geração</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Origem</mat-label>
+          <mat-select formControlName="origem">
+            <mat-option value="">Todas</mat-option>
+            <mat-option value="WAZUH">Wazuh (polling)</mat-option>
+            <mat-option value="CORPUS">Corpus da campanha</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit">Aplicar filtros</button>
+        <button mat-button type="button" (click)="clearFilters()">Limpar</button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando alertas" />
+    }
+    @if (loadError()) {
+      <div class="state-message" role="alert">
+        <mat-icon>cloud_off</mat-icon><span>{{ loadError() }}</span
+        ><button mat-button type="button" (click)="reload()">Tentar novamente</button>
+      </div>
+    } @else if (!loading() && result(); as page) {
+      @for (alert of page.items; track alert.id) {
+        <a
+          class="collection-row alert-row"
+          [routerLink]="['/alertas', alert.id]"
+          [attr.aria-label]="'Ver detalhe do alerta ' + alert.description"
+        >
+          <span
+            [class]="'level alert-level alert-level-' + alertLevelTone(alert.level)"
+            [attr.aria-label]="alertLevelLabel(alert.level)"
+            >{{ alert.level }}</span
+          >
+          <div>
+            <p class="row-title">{{ alert.description }}</p>
+            <p class="row-meta">
+              {{ originLabel(alert.origin) }}
+              @if (alert.scenarioId) {
+                · {{ alert.scenarioId }}
+              }
+              · {{ alert.receivedAt | date: 'short' }} · Regra {{ alert.ruleId }}
+            </p>
+          </div>
+          <span class="run-states">
+            @for (run of alert.runs; track run.runLabel) {
+              <span [class]="'status-chip status-' + run.state.toLowerCase()"
+                >{{ run.runLabel }} · {{ run.state }}</span
+              >
+            } @empty {
+              <span class="status-chip">Sem recomendação</span>
+            }
+          </span>
+          <mat-icon class="row-affordance" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      } @empty {
+        <div class="state-message">
+          <mat-icon>inbox</mat-icon><span>Nenhum alerta corresponde aos filtros atuais.</span>
+        </div>
+      }
+      <mat-paginator
+        [length]="page.total"
+        [pageIndex]="page.page"
+        [pageSize]="page.size"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        aria-label="Paginação dos alertas"
+        (page)="changePage($event)"
+      />
+    }
+  </div>
+</section>

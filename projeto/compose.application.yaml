@@ -1,0 +1,52 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: src/main/docker/Dockerfile.jvm
+    environment:
+      # O contêiner escuta em todas as interfaces internas; a porta só é publicada em 127.0.0.1.
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      # Semente da rodada: 42 (principal), 43 ou 44 (suplementares).
+      TCC_LLM_SEED: ${TCC_LLM_SEED:-42}
+      # Versão do prompt (ADR-013): recommendation-v5 (ciclo 1) ou recommendation-v6 (ciclo 2), cada
+      # uma conferida no boot contra o seu manifesto.
+      TCC_LLM_PROMPT_VERSION: ${TCC_LLM_PROMPT_VERSION:-recommendation-v5}
+      # Polling do Wazuh Indexer (opcional para a campanha); exige WAZUH_INDEXER_* quando ativo.
+      TCC_WAZUH_POLLING_ENABLED: ${TCC_WAZUH_POLLING_ENABLED:-false}
+      TCC_WAZUH_LAB_AGENTS: ${TCC_WAZUH_LAB_AGENTS:-000,001,002}
+      TCC_ALLOWED_ORIGINS: ${TCC_ALLOWED_ORIGINS:-http://127.0.0.1:14200,http://localhost:14200}
+      TCC_ALLOWED_HOSTS: ${TCC_ALLOWED_HOSTS:-127.0.0.1,localhost,::1}
+      WAZUH_INDEXER_BASE_URL: ${WAZUH_INDEXER_BASE_URL:-}
+      WAZUH_INDEXER_USERNAME: ${WAZUH_INDEXER_USERNAME:-}
+      WAZUH_INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-}
+      WAZUH_INDEXER_VERIFY_TLS: ${WAZUH_INDEXER_VERIFY_TLS:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:8080/q/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:14200:80"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12

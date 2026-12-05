@@ -1,0 +1,90 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Avaliação</h1>
+    <p class="page-description">
+      Julgamento das recomendações da campanha, um caso por vez, com salvamento automático.
+    </p>
+  </div>
+</header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando campanhas" />
+}
+@if (loadError()) {
+  <div class="state-message" role="alert">
+    <mat-icon>cloud_off</mat-icon><span>{{ loadError() }}</span
+    ><button mat-button type="button" (click)="reload()">Tentar novamente</button>
+  </div>
+} @else if (!loading() && campaigns().length === 0) {
+  <div class="state-message">
+    <mat-icon>inbox</mat-icon
+    ><span>Nenhuma campanha criada. Crie a campanha pela API depois da rodada principal.</span>
+  </div>
+} @else if (campaign(); as current) {
+  @if (campaigns().length > 1) {
+    <nav class="campaign-tabs" aria-label="Campanhas">
+      @for (item of campaigns(); track item.campaignId) {
+        <button
+          mat-stroked-button
+          type="button"
+          [class.active]="item.campaignId === current.campaignId"
+          (click)="select(item.campaignId)"
+        >
+          {{ item.campaignId }}
+        </button>
+      }
+    </nav>
+  }
+
+  <section class="surface-panel campaign-summary" aria-labelledby="campaign-title">
+    <div>
+      <h2 id="campaign-title">{{ current.campaignId }}</h2>
+      <p class="row-meta">
+        Protocolo {{ current.protocolVersion }} · rodada {{ current.primaryRunLabel }} · criada em
+        {{ current.createdAt | date: 'short' }}
+        @if (current.pilot) {
+          · <strong>piloto</strong>
+        }
+      </p>
+    </div>
+    <dl class="progress-grid">
+      <div>
+        <dt>Julgamentos</dt>
+        <dd>{{ current.progress.completed }} de {{ current.progress.total }} concluídos</dd>
+      </div>
+    </dl>
+    <div class="campaign-actions">
+      <button mat-flat-button type="button" [disabled]="!nextCase()" (click)="continueEvaluation()">
+        <mat-icon>play_arrow</mat-icon>Continuar avaliação
+      </button>
+      <button mat-stroked-button type="button" (click)="exportData('json')">
+        <mat-icon>download</mat-icon>Exportar dados (JSON)
+      </button>
+      <button mat-stroked-button type="button" (click)="exportData('csv')">
+        <mat-icon>table_view</mat-icon>Exportar dados (CSV)
+      </button>
+    </div>
+    @if (exportMessage()) {
+      <p class="row-meta" role="status">{{ exportMessage() }}</p>
+    }
+  </section>
+
+  <section class="surface-panel" aria-label="Casos da campanha">
+    @for (item of current.cases; track item.scenarioId) {
+      <a class="collection-row case-row" [routerLink]="['/avaliacao', current.campaignId, item.scenarioId]">
+        <span class="position">{{ item.position }}</span>
+        <div>
+          <p class="row-title">{{ item.scenarioId }}</p>
+          <p class="row-meta">
+            {{ item.family }} · {{ item.group }}
+            @if (item.technicalStatus !== 'VALIDA') {
+              · falha técnica ({{ item.technicalStatus }})
+            }
+          </p>
+        </div>
+        <span [class]="'status-chip status-' + item.state.toLowerCase()">{{ stateLabel(item.state) }}</span>
+        <mat-icon class="row-affordance" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    }
+  </section>
+}

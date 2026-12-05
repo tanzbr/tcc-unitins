@@ -1,0 +1,50 @@
+.campaign-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.campaign-tabs .active {
+  background: var(--app-primary-container);
+}
+.campaign-summary {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+}
+.campaign-summary h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.progress-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.progress-grid dt {
+  color: var(--app-muted);
+  font-size: 0.78rem;
+}
+.progress-grid dd {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.campaign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.case-row .position {
+  min-width: 2rem;
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .progress-grid {
+    grid-template-columns: 1fr;
+  }
+}

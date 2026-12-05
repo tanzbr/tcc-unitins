@@ -1,0 +1,1 @@
+{"agentId":"002","description":"Possible ransomware activity: mass file modification.","level":14,"ruleId":"100500","structured":{"filename":"relatorio.xlsx.locked","location":"syscheck","path":"/srv/data","process":"cryptor"}}

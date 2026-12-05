@@ -1,0 +1,1 @@
+{"model":"nomic-embed-text:v1.5","input":"search_document: {\"agentId\":\"001\",\"description\":\"sshd: brute force trying to get access to the system. Authentication failed.\",\"level\":10,\"ruleId\":\"5712\",\"structured\":{\"dstuser\":\"root\",\"location\":\"/var/log/auth.log\",\"srcip\":\"203.0.113.45\",\"srcport\":\"41822\"}}"}

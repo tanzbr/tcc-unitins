@@ -1,0 +1,59 @@
+{
+  "version": "historico-exemplo",
+  "cases": [
+    {
+      "id": "6a1f0000-0000-4000-8000-000000000001",
+      "ruleId": "5712",
+      "level": 10,
+      "description": "sshd: brute force trying to get access to the system. Authentication failed.",
+      "agentId": "001",
+      "payload": {
+        "data": {
+          "srcip": "203.0.113.45",
+          "dstuser": "root"
+        },
+        "location": "/var/log/auth.log"
+      },
+      "factualSummary": "EXEMPLO FICTÍCIO: força bruta SSH externa contra root; IP bloqueado por 60 segundos.",
+      "previousAction": "bloquear-ip-firewall",
+      "previousDecision": "APROVADA",
+      "occurredAt": "2026-08-01T12:00:00Z"
+    },
+    {
+      "id": "6a1f0000-0000-4000-8000-000000000002",
+      "ruleId": "31151",
+      "level": 10,
+      "description": "Multiple web server 400 error codes from same source ip.",
+      "agentId": "002",
+      "payload": {
+        "data": {
+          "srcip": "192.0.2.150",
+          "url": "/wp-login.php"
+        },
+        "location": "/var/log/nginx/access.log"
+      },
+      "factualSummary": "EXEMPLO FICTÍCIO: varredura web de rastreador legítimo; bloqueio rejeitado.",
+      "previousAction": "bloquear-ip-firewall",
+      "previousDecision": "REJEITADA",
+      "occurredAt": "2026-08-02T15:30:00Z"
+    },
+    {
+      "id": "6a1f0000-0000-4000-8000-000000000003",
+      "ruleId": "5710",
+      "level": 5,
+      "description": "sshd: Attempt to login using a non-existent user",
+      "agentId": "001",
+      "payload": {
+        "data": {
+          "srcip": "198.51.100.77",
+          "srcuser": "admin"
+        },
+        "location": "/var/log/auth.log"
+      },
+      "factualSummary": "EXEMPLO FICTÍCIO: tentativa isolada com usuário inexistente; registrada como informativa.",
+      "previousAction": null,
+      "previousDecision": null,
+      "occurredAt": "2026-08-03T09:10:00Z"
+    }
+  ]
+}

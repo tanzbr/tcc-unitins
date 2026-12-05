@@ -1,0 +1,46 @@
+<mat-toolbar class="app-header">
+  @if (isMobile()) {
+    <button mat-icon-button type="button" aria-label="Abrir navegação" (click)="drawer.toggle()">
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
+  <a class="brand" routerLink="/alertas" aria-label="Wazuh Assist — início">
+    <span class="brand-mark"><mat-icon>security</mat-icon></span>
+    <span class="brand-name">Wazuh Assist</span>
+  </a>
+  <span class="header-spacer"></span>
+  <span class="local-badge" title="Instrumento local de pesquisa; nenhuma ação é executada">
+    <mat-icon aria-hidden="true">science</mat-icon>Instrumento local · execução simulada
+  </span>
+</mat-toolbar>
+
+<mat-sidenav-container class="app-frame">
+  <mat-sidenav
+    #drawer
+    class="app-nav"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="!isMobile()"
+    [fixedInViewport]="isMobile()"
+    [fixedTopGap]="64"
+  >
+    <nav aria-label="Navegação principal">
+      <a
+        routerLink="/alertas"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: false }"
+        (click)="isMobile() && drawer.close()"
+      >
+        <mat-icon>code</mat-icon><span>Alertas</span>
+      </a>
+      <a routerLink="/avaliacao" routerLinkActive="active" (click)="isMobile() && drawer.close()">
+        <mat-icon>fact_check</mat-icon><span>Avaliação</span>
+      </a>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="workspace-pane">
+    <main class="workspace-content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
